@@ -48,6 +48,7 @@ fun rememberTimeFormatter(): (Long) -> String {
     return remember(system24, ctx) {
         val f = DateFormat.getTimeFormat(ctx)
         // a DateFormat keeps the zone it was made in: set the current one each time
-        { t: Long -> f.timeZone = TimeZone.getDefault(); f.format(t) }
+        val format: (Long) -> String = { t -> f.timeZone = TimeZone.getDefault(); f.format(t) }
+        format
     }
 }
