@@ -107,6 +107,7 @@ class DabApp : Application() {
      */
     private fun woke() {
         val s = settings.state.value
+        val reconnected = resetDongleAfterSleep()
         if (!s.startWithCar) return
         // Android 10+ lets an app open itself from the background only with "Display over other apps" allowed
         if (Build.VERSION.SDK_INT >= 29 && !android.provider.Settings.canDrawOverlays(this))
@@ -117,7 +118,29 @@ class DabApp : Application() {
                 .onFailure { events.w("DabApp", "couldn't open the app: ${it.message}") }
         }
         // as at a cold start: the last station plays again (Settings → Resume last station)
-        if (s.resumeOnStart && !engine.state.value.playing) engine.resume()
+        if (s.resumeOnStart && !reconnected && !engine.state.value.playing) engine.resume()
+    }
+
+    /**
+     * A suspended USB host can leave bulk reads returning no data without throwing, so the engine's normal
+     * reconnect-on-error path may not run. Reopen the already-attached dongle after a deep sleep; attach() reclaims
+     * the interface and the existing driver performs its normal, documented initialization.
+     */
+    private fun resetDongleAfterSleep(): Boolean {
+        val state = engine.state.value
+        if (!state.dongle && !state.notResponding && !state.playing && !state.tuning) return false
+
+        val usb = getSystemService(UsbManager::class.java)
+        val dev = usb.deviceList.values.firstOrNull { usbDongleKind(it) != null && usb.hasPermission(it) }
+        if (dev == null) {
+            events.w("DabApp", "back from sleep: can't reset USB connection (dongle missing or permission unavailable)")
+            return false
+        }
+
+        events.i("DabApp", "back from sleep: reopening USB connection and reinitializing dongle")
+        engine.detached(dev.deviceName)
+        engine.attach(AndroidDongle(usb, dev))
+        return true
     }
 
     private companion object {

@@ -12,7 +12,7 @@ agreed but not built yet is marked **planned**.
   (under 480 dp: a phone in landscape), as designed from 480 to 899 dp (the Dudu3, 1024×600 units, tablets), 1.25× from
   900 dp. Within a class the rail's tabs, the Favorites tiles, the side panel and the Settings rows size themselves
   from the space they get; the side-panel layout falls back to the mini-player bar where the screens next to it would be
-  under 480 dp wide. The side panel has a floating, rounded silhouette.
+  under 480 dp wide. The side panel has a floating, rounded silhouette, with its top aligned to the adjacent content.
 - **Offline first**: DAB reception needs no internet. Station logos are downloaded when online and cached; nothing
   breaks without them.
 - **Pure Kotlin, no native code**: one APK for every ABI and no GPL dependencies. AAC goes through the platform's
@@ -139,8 +139,9 @@ dongle family is a new kind and a line there.
   with "Display over other apps". Head units that sleep at ACC off (the Dudu3) keep the app running and send neither,
   and the Dudu3 not even "screen on": `DabApp`'s sleep watch (a plain 3 s Handler timer, no alarm or wake lock, so it
   stops in deep sleep and never wakes the unit) sees `elapsedRealtime − uptimeMillis` jump by 10 s or more, and if the
-  unit is still awake 3 s later (not a moment's wake-up, like the car starting to charge) it opens the app and resumes,
-  with Resume last station on.
+  unit is still awake 3 s later (not a moment's wake-up, like the car starting to charge) it reopens the existing USB
+  connection and driver, then opens the app and resumes when configured. The reopen uses the normal Android USB
+  connection/interface claim and existing driver initialization; it does not send an extra device-reset command.
 - Back never leaves the app by accident (another tab → Favorites; Favorites → nothing).
 - System bars (Settings → Full screen, off by default, `MainActivity.applySystemBars`), the standard Android way: on,
   they're hidden (`WindowInsetsControllerCompat`, swipe from an edge shows them for a moment), and hidden again whenever the window
