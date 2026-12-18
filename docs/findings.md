@@ -43,6 +43,13 @@ this file as work progresses.
     emulator] with the threshold at 0: the app came back from the Home screen 3 s after each tick (BAL allowed by
     SYSTEM_ALERT_WINDOW); with the real threshold it stays quiet. On the Dudu3 [not yet tested]. The owner's 03:00
     start on 10-24 was likely the car waking to charge (scheduled from ~01:00).
+  - 2026-12-18, after deep sleep the app sometimes shows no signal on every station until force-stopped [verified,
+    owner report; no diagnostics log yet]. [hypothesis, code inspection]: the engine tolerates empty MSC reads by
+    looping, while its reconnect path requires an exception; the wake path also previously skipped resume if engine
+    state still said "playing". If sleep leaves an active-looking but unusable link, neither path necessarily
+    reconnects it. On confirmed wake, `DabApp` now closes/reopens an already-active USB session (detach/attach),
+    reclaiming the interface and rerunning the existing driver's initialization. No extra vendor reset request is
+    sent. This recovery is not yet verified on the Dudu3.
   - 2026-10-29, other screen sizes (a Reddit user on a Pixel: Settings unreachable). Every size was fixed for the
     1280×720 dp Dudu3; the rail alone needs ~610 dp of height (clock + five 92 dp tabs), so below that the last tabs
     fell off (a phone in landscape is ~411 dp tall, a 1024×600 unit 600) [verified, emulator at 2400×1080/420 dpi].

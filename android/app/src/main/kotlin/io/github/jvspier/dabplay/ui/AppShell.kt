@@ -133,8 +133,13 @@ class RadioActions(
 
 @Composable
 fun AppShell(engine: EngineState, db: Snapshot, settings: Settings, actions: RadioActions, logoStatus: LogoStatus = LogoStatus()) {
-    var tab by rememberSaveable { mutableStateOf(if (db.favourites.isEmpty() && db.stations.isNotEmpty()) Tab.STATIONS else Tab.HOME) }
+    var tab by rememberSaveable {
+        mutableStateOf(if (db.stations.isEmpty() || db.favourites.isEmpty()) Tab.STATIONS else Tab.HOME)
+    }
     val saved = rememberSaveableStateHolder()
+    LaunchedEffect(db.stations.isEmpty()) {
+        if (db.stations.isEmpty()) tab = Tab.STATIONS
+    }
     LaunchedEffect(tab) {
         when (tab) {
             Tab.HOME -> actions.setStationListSkip(false)
@@ -356,7 +361,7 @@ private fun PlayerPanel(e: EngineState, db: Snapshot, a: RadioActions, width: Dp
     val lines = nowLines(e)
     BoxWithConstraints(
         Modifier.width(width).fillMaxHeight()
-            .padding(horizontal = 8.dp, vertical = 16.dp)
+            .padding(start = 8.dp, end = 8.dp, top = 0.dp, bottom = 16.dp)
             .shadow(20.dp, RoundedCornerShape(28.dp))
             .clip(RoundedCornerShape(28.dp))
             .background(Brush.linearGradient(listOf(c.panelFrom, c.panelMid, c.panelTo), start = Offset(0f, 0f), end = Offset(300f, 900f)))
